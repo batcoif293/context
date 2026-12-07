@@ -7,6 +7,7 @@ from pathlib import Path
 from PySide6.QtCore import QPoint, QSize, Qt, QTimer
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import (
+    QButtonGroup,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -34,6 +35,19 @@ STARTUP_OPTIONS = [
     ("New tab page", "newtab"),
     ("Open my homepage", "homepage"),
     ("Restore last session", "restore"),
+]
+
+LAYOUT_OPTIONS = [
+    (
+        "Context Default",
+        "default",
+        "Tabs run down the left rail, with a full side menu for tools.",
+    ),
+    (
+        "Context Studio",
+        "studio",
+        "A scrollable tab strip along the top and a thin icon-only side menu.",
+    ),
 ]
 
 
@@ -104,6 +118,7 @@ class SettingsDialog(QDialog):
         self.stack = QStackedWidget(body)
         self.pages = [
             self._build_general(),
+            self._build_layouts(),
             self._build_appearance(),
             self._build_privacy(),
             self._build_about(),
@@ -178,6 +193,7 @@ class SettingsDialog(QDialog):
         self.nav.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         entries = [
             ("General", "settings"),
+            ("Layouts", "layout"),
             ("Appearance", "palette"),
             ("Privacy", "shield"),
             ("About", "info"),
@@ -399,6 +415,121 @@ class SettingsDialog(QDialog):
         self.download_dir_input.setText(str(self.window_ref._download_folder()))
 
     # ------------------------------------------------------------------
+    # Layouts
+    # ------------------------------------------------------------------
+    def _build_layouts(self) -> QWidget:
+        page, layout = self._page(
+            "Layouts",
+            "Choose where tabs and tools live, and how far focus goes.",
+        )
+
+        layout_card = self._card(layout, "Browser layout")
+        row = QWidget(layout_card.parentWidget())
+        row_layout = QHBoxLayout(row)
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.setSpacing(14)
+
+        self.layout_buttons: dict[str, QPushButton] = {}
+        group = QButtonGroup(self)
+        group.setExclusive(True)
+        for label, value, description in LAYOUT_OPTIONS:
+            option = QWidget(row)
+            option_layout = QVBoxLayout(option)
+            option_layout.setContentsMargins(0, 0, 0, 0)
+            option_layout.setSpacing(6)
+            button = QPushButton(label, option)
+            button.setObjectName("LayoutChoice")
+            button.setCheckable(True)
+            button.setMinimumHeight(46)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(
+                lambda checked=False, selected=value: self._set_layout(selected)
+            )
+            group.addButton(button)
+            description_label = QLabel(description, option)
+            description_label.setObjectName("Hint")
+            description_label.setWordWrap(True)
+            option_layout.addWidget(button)
+            option_layout.addWidget(description_label)
+            row_layout.addWidget(option, 1)
+            self.layout_buttons[value] = button
+        layout_card.addWidget(row)
+        self._refresh_layout_choices()
+
+        focus_card = self._card(layout, "Studio focus")
+        self.focus_hint = QLabel("", focus_card.parentWidget())
+        self.focus_hint.setObjectName("Hint")
+        self.focus_hint.setWordWrap(True)
+        focus_card.addWidget(self.focus_hint)
+
+        self.focus_action = QPushButton("Enter Studio focus", focus_card.parentWidget())
+        self.focus_action.setObjectName("Primary")
+        self.focus_action.clicked.connect(self._enter_studio_focus)
+        focus_card.addWidget(self.focus_action)
+
+        focus_note = QLabel(
+            "Studio focus fills the screen with the current page and leaves one "
+            "translucent back button. Press Esc or use that button to leave. "
+            "When a site takes over the screen itself, such as a YouTube video, "
+            "the button hides until the site exits fullscreen.",
+            focus_card.parentWidget(),
+        )
+        focus_note.setObjectName("Hint")
+        focus_note.setWordWrap(True)
+        focus_card.addWidget(focus_note)
+        self._sync_focus_controls()
+
+        layout.addStretch(1)
+        return page
+
+    def _refresh_layout_choices(self) -> None:
+        current = str(self.settings.get("layout") or "default")
+        for value, button in self.layout_buttons.items():
+            button.setChecked(value == current)
+
+    def _set_layout(self, value: str) -> None:
+        if value not in ("default", "studio"):
+            return
+        self.settings.set("layout", value)
+        self.window_ref.apply_layout(save=False)
+        self._refresh_layout_choices()
+        self._sync_focus_controls()
+        self._sync_compact_setting()
+
+    def _sync_focus_controls(self) -> None:
+        studio = str(self.settings.get("layout") or "default") == "studio"
+        self.focus_action.setEnabled(studio)
+        if studio:
+            self.focus_hint.setText(
+                "Hide every tab and control and fill the screen with the page. "
+                "This is the extra button at the top of the Studio side menu."
+            )
+        else:
+            self.focus_hint.setText(
+                "Switch to Context Studio to use Studio focus. The focus button "
+                "appears at the top of the thin side menu."
+            )
+
+    def _enter_studio_focus(self) -> None:
+        if str(self.settings.get("layout") or "default") != "studio":
+            return
+        self.accept()
+        QTimer.singleShot(120, self.window_ref.enter_focus_mode)
+
+    def _sync_compact_setting(self) -> None:
+        if not hasattr(self, "compact_check"):
+            return
+        studio = str(self.settings.get("layout") or "default") == "studio"
+        self.compact_check.setEnabled(not studio)
+        if studio:
+            self.compact_hint.setText(
+                "Context Studio always uses a thin, icon-only side menu, so this "
+                "option is unavailable. It applies to Context Default."
+            )
+        else:
+            self.compact_hint.setText("Collapses the sidebar to just tab icons.")
+
+    # ------------------------------------------------------------------
     # Appearance
     # ------------------------------------------------------------------
     def _build_appearance(self) -> QWidget:
@@ -442,15 +573,18 @@ class SettingsDialog(QDialog):
         self.compact_check.setChecked(bool(self.settings.get("compact_rail")))
         self.compact_check.toggled.connect(self._toggle_compact)
         interface_card.addWidget(self.compact_check)
-        compact_hint = QLabel("Collapses the sidebar to just tab icons.", interface_card.parentWidget())
-        compact_hint.setObjectName("Hint")
-        interface_card.addWidget(compact_hint)
+        self.compact_hint = QLabel(
+            "Collapses the sidebar to just tab icons.", interface_card.parentWidget()
+        )
+        self.compact_hint.setObjectName("Hint")
+        interface_card.addWidget(self.compact_hint)
 
         self.clock_check = QCheckBox("Show the clock on the start page", interface_card.parentWidget())
         self.clock_check.setChecked(bool(self.settings.get("show_clock")))
         self.clock_check.toggled.connect(self._toggle_clock)
         interface_card.addWidget(self.clock_check)
 
+        self._sync_compact_setting()
         layout.addStretch(1)
         return page
 
@@ -637,8 +771,8 @@ class SettingsDialog(QDialog):
         text_layout.addWidget(tag)
 
         body = QLabel(
-            "A simple, dark browser built for focus: vertical tabs, a start page that "
-            "remembers where you were, and settings that stay out of the way. "
+            "A simple, dark browser built for focus: two layouts, a Studio mode that "
+            "leaves only the page, and settings that stay out of the way. "
             "No accounts, no sync, no telemetry.",
             text_wrap,
         )
@@ -651,6 +785,7 @@ class SettingsDialog(QDialog):
 
         info_card = self._card(layout, "Build")
         self._info_row(info_card, "Version", f"v{VERSION}")
+        self._info_row(info_card, "Layouts", "Context Default · Context Studio")
         self._info_row(info_card, "Engine", "Qt WebEngine (Chromium)")
         self._info_row(info_card, "Built with", "Python · PySide6")
         self._info_row(info_card, "Data folder", str(self.window_ref.data_dir))

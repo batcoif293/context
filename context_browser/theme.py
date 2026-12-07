@@ -71,8 +71,34 @@ QWidget {
 QWidget#Root { background: __BG__; }
 QWidget#TitleBar { background: __TITLEBAR__; border-bottom: 1px solid __BORDER__; }
 QWidget#Sidebar { background: __SIDEBAR__; border-right: 1px solid __BORDER__; }
+QWidget#TabsStrip { background: __TITLEBAR__; border-bottom: 1px solid __BORDER__; }
 QWidget#Toolbar { background: __BG__; }
 QWidget#ContentHost { background: __BG__; }
+
+QToolButton#TopNewTab {
+    background: __ACCENT_09__;
+    border: 1px solid __ACCENT_30__;
+    border-radius: 9px;
+}
+QToolButton#TopNewTab:hover { background: __ACCENT_16__; border-color: __ACCENT_40__; }
+
+QToolButton#FocusButton {
+    background: __ACCENT_09__;
+    border: 1px solid __ACCENT_30__;
+    border-radius: 10px;
+    padding: 0;
+}
+QToolButton#FocusButton:hover { background: __ACCENT_16__; border-color: __ACCENT_40__; }
+
+QToolButton#FocusBack {
+    background: rgba(8, 10, 14, 0.30);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 21px;
+}
+QToolButton#FocusBack:hover {
+    background: rgba(8, 10, 14, 0.62);
+    border-color: rgba(255, 255, 255, 0.30);
+}
 
 QLabel#Brand {
     color: __TEXT__;
@@ -178,6 +204,8 @@ QListWidget#TabList::item {
 }
 QListWidget#TabList::item:selected { background: __ACCENT_12__; }
 QListWidget#TabList::item:hover:!selected { background: __HOVER__; }
+QListWidget#TabList[studio="true"] { padding: 0 2px; }
+QListWidget#TabList[studio="true"]::item { margin: 3px 2px; border-radius: 8px; }
 
 QLabel#TabTitle { color: __TEXT_DIM__; font-size: 12.5px; }
 QLabel#TabTitle[active="true"] { color: __TEXT__; font-weight: 600; }
@@ -217,6 +245,11 @@ QPushButton#Primary {
     font-weight: 700;
 }
 QPushButton#Primary:hover { background: __ACCENT__; border-color: __ACCENT__; }
+QPushButton#Primary:disabled {
+    background: __FIELD__;
+    border-color: __BORDER__;
+    color: __MUTED2__;
+}
 QPushButton#Danger {
     color: #ff8b8e;
     background: rgba(229, 72, 77, 0.10);
@@ -400,6 +433,21 @@ QFrame#Card {
     background: __PANEL2__;
     border: 1px solid __BORDER__;
     border-radius: 12px;
+}
+QPushButton#LayoutChoice {
+    background: __FIELD__;
+    border: 1px solid __BORDER__;
+    border-radius: 11px;
+    padding: 13px 16px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 13.5px;
+}
+QPushButton#LayoutChoice:hover { border-color: __BORDER_STRONG__; }
+QPushButton#LayoutChoice:checked {
+    background: __ACCENT_09__;
+    border: 1px solid __ACCENT_60__;
+    color: __TEXT__;
 }
 QFrame#Divider { background: __BORDER__; border: none; max-height: 1px; min-height: 1px; }
 QScrollArea { background: transparent; border: none; }

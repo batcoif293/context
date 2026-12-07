@@ -98,6 +98,15 @@ _SVG = {
     ),
     "up": '<path d="M6 14l6-6 6 6"/>',
     "down": '<path d="M6 10l6 6 6-6"/>',
+    "focus": (
+        '<path d="M9 4H4v5"/><path d="M15 4h5v5"/>'
+        '<path d="M20 15v5h-5"/><path d="M9 20H4v-5"/>'
+    ),
+    "layout": (
+        '<rect x="3.5" y="4.5" width="7" height="15" rx="1.6"/>'
+        '<rect x="13.5" y="4.5" width="7" height="6" rx="1.6"/>'
+        '<rect x="13.5" y="13.5" width="7" height="6" rx="1.6"/>'
+    ),
     "refresh": '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/>',
 }
 

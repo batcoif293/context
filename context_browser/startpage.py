@@ -82,7 +82,7 @@ def build_start_page(
     accent_rgb: str,
     history: list[dict],
     show_clock: bool = True,
-    version: str = "0.1",
+    version: str = "0.2",
 ) -> str:
     now = time.localtime()
     hour = now.tm_hour

@@ -50,6 +50,7 @@ class Settings:
         "startup": "newtab",  # newtab | homepage | restore
         "search_engine": "DuckDuckGo",
         "accent": "#00e6a8",
+        "layout": "default",  # default | studio
         "compact_rail": False,
         "show_clock": True,
         "save_history": True,

@@ -1,0 +1,1 @@
+- build exe with c so the "batch" can pin to the task bar.

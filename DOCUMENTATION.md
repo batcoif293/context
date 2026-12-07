@@ -1,8 +1,8 @@
 # Context — Documentation
 
-**Context v0.1** · by **batcoif** · Last updated **7 December 2026**
+**Context v0.2** · by **batcoif** · Last updated **7 December 2026**
 
-Context is a simple, dark-themed web browser built around vertical tabs, a personal start page, and a small settings suite. It runs on the Chromium engine through Qt WebEngine, and everything is stored locally on your machine.
+Context is a simple, dark-themed web browser built around two switchable layouts, a personal start page, and a small settings suite. It runs on the Chromium engine through Qt WebEngine, and everything is stored locally on your machine.
 
 This file covers:
 
@@ -61,18 +61,38 @@ You can also run `python -m context_browser` directly with any Python environmen
 ### Title bar
 
 - **CONTEXT** wordmark, the scan-frame logo, and **by batcoif**.
-- A **v0.1** chip; click it to open the About page in Settings.
+- A **v0.2** chip; click it to open the About page in Settings.
 - Custom minimise, maximise/restore, and close buttons.
 - Drag the bar to move the window; double-click it to maximise or restore.
 
-### Vertical tab rail (left)
+### Layouts at a glance
+
+Context ships with two layouts. Switch them any time in **Settings → Layouts**; the change is instant and remembered.
+
+| Layout | Tabs | Side menu |
+| --- | --- | --- |
+| **Context Default** | Vertical list down the left rail; optional compact rail. | Full-width rail with labelled buttons. |
+| **Context Studio** | Horizontally scrollable strip along the top. | Thin, icon-only rail with a **Studio focus** button. |
+
+![Context Studio layout](docs/context-studio.png)
+
+### Vertical tab rail (Context Default)
 
 - **New tab** button at the top.
 - One rounded entry per tab, with the site favicon (or a generated letter tile) and an elided title.
 - The active tab gets an accent-tinted background and an accent bar.
 - Close with the `×` button, a middle-click, or the tab's right-click menu (Close, Duplicate, Close others, New tab).
 - Bottom rail buttons: **Bookmarks**, **History**, **Downloads** (opens the folder), **Settings**.
-- `Context v0.1` is printed at the bottom.
+- `Context v0.2` is printed at the bottom.
+
+### Top tab strip (Context Studio)
+
+- A horizontally scrolling strip under the title bar, with a **+** button and one rounded tab per page.
+- The strip scrolls with the mouse wheel when tabs overflow.
+- The active tab is accent-tinted; the site favicon and title update live.
+- Right-click a tab for Close, Duplicate, Close others, and New tab.
+- The side menu collapses to a thin icon rail: **Studio focus**, then Bookmarks, History, Downloads, Settings.
+- Tabs are not draggable in v0.2; scroll the strip with the wheel or scrollbar.
 
 ### Toolbar
 
@@ -88,7 +108,11 @@ You can also run `python -m context_browser` directly with any Python environmen
 - A thin accent loading bar appears under the toolbar while pages load.
 - Find-in-page bar slides in under the toolbar when you press `Ctrl+F`.
 - Toasts appear in the bottom-right for bookmarks, downloads, zoom changes, and cleared data.
-- Fullscreen (`F11`) hides the title bar, tab rail, and toolbar. Press `F11` or `Esc` to return.
+- **App fullscreen** (`F11`) hides the title bar, tab rail, and toolbar. Press `F11` or `Esc` to return.
+- **Studio focus** (Context Studio only) hides all chrome and fills the screen with the page. A single translucent back button sits in the top-left; `Esc` leaves focus. The button goes back through history when possible, then leaves focus.
+- **Site fullscreen** — when a page requests fullscreen itself (such as a video player), Context accepts it, hides its chrome, and restores your previous window size when the site exits. The floating back button hides while the site owns the screen.
+
+![Studio focus](docs/context-focus.png)
 
 ### Start page
 
@@ -110,13 +134,22 @@ The start page is generated locally. It does not call any Context server, becaus
 
 ### Tabs
 
-- New tabs via the rail button, `Ctrl+T`, the menu, or `target="_blank"` / `window.open` links.
+- New tabs via the rail/top-strip button, `Ctrl+T`, the menu, or `target="_blank"` / `window.open` links.
 - Popups open as real Context tabs and load immediately.
 - Reopen the last closed tab with `Ctrl+Shift+T` (up to 20 remembered).
 - Cycle with `Ctrl+Tab` and `Ctrl+Shift+Tab`.
 - Jump to a tab with `Ctrl+1` … `Ctrl+8`; `Ctrl+9` selects the last tab.
 - Closing the final tab opens a fresh start page instead of quitting the app.
 - Active tab title and favicon update live.
+
+### Layouts and Studio focus
+
+- **Settings → Layouts** switches between **Context Default** (vertical rail) and **Context Studio** (top strip + thin rail) instantly.
+- **Context Studio** moves the tab list to a horizontally scrollable strip. When tabs overflow, scroll with the mouse wheel or the scrollbar.
+- **Studio focus** is available only in Context Studio. Enter it with the focus button at the top of the thin rail or `Ctrl+Shift+F`. It fills the window with the page and leaves one translucent back button.
+- The back button goes back through page history when possible; otherwise it leaves focus. `Esc` also leaves focus.
+- Switching back to Context Default, or ending focus, restores the normal chrome and prior window size.
+- Site-requested fullscreen works in both layouts and temporarily hides the floating back button.
 
 ### Address bar
 
@@ -159,7 +192,7 @@ Security indicator:
 - Any Chromium download opens a **Save file** dialog, starting in your configured downloads folder (system Downloads by default).
 - After saving, a toast tracks the start and completion.
 - The **Downloads** rail button or `Ctrl+J` opens the folder.
-- Failed or cancelled downloads show a toast. No persistent download history is kept in v0.1.
+- Failed or cancelled downloads show a toast. No persistent download history is kept in v0.2.
 
 ### Find in page
 
@@ -173,7 +206,9 @@ Security indicator:
 
 - `Ctrl+=` zoom in, `Ctrl+-` zoom out, `Ctrl+0` reset to 100%.
 - Zoom is per tab and persists while that tab is open.
-- `F11` toggles fullscreen; `Esc` exits.
+- `F11` toggles app fullscreen; `Esc` exits.
+- Pages can request fullscreen themselves (video players, games, presentations). Context accepts the request, hides its chrome, and restores the window when the page exits. The Studio focus back button hides during site fullscreen.
+- To leave a site's fullscreen, use the site's own exit control or press `Esc`; the page then returns control to Context.
 
 ### Startup modes
 
@@ -212,8 +247,9 @@ The **home** button opens your homepage if one is set, otherwise the start page.
 | `Ctrl+0` | Reset zoom to 100% |
 | `Ctrl+,` | Open Settings |
 | `Ctrl+Shift+Delete` | Open Settings → Privacy |
-| `F11` | Toggle fullscreen |
-| `Esc` | Exit fullscreen or close the find bar |
+| `Ctrl+Shift+F` | Enter Studio focus (Context Studio only) |
+| `F11` | Toggle app fullscreen |
+| `Esc` | Leave focus, exit fullscreen, or close the find bar |
 | `Ctrl+Q` | Quit Context |
 | `Enter` (start page) | Search or open what you typed |
 | `Shift+Enter` (find bar) | Previous match |
@@ -238,6 +274,18 @@ Open Settings with `Ctrl+,`, the gear in the tab rail, or the three-dot menu. Ev
 | **Search engine** | DuckDuckGo, Google, Brave Search, Startpage, Bing, or Ecosia. Used for text typed into the address bar or start page. |
 | **Downloads folder** | Starting folder for the save dialog. **Choose…** picks a folder; **Reset** returns to the system Downloads folder. |
 
+### Layouts
+
+![Layouts settings](docs/context-layouts.png)
+
+| Setting / action | What it does |
+| --- | --- |
+| **Context Default** | Vertical tab rail on the left with the full labelled side menu. Keeps the compact-rail option. |
+| **Context Studio** | Horizontally scrollable tab strip along the top and a thin, icon-only side menu. |
+| **Enter Studio focus** | Fills the window with the page and leaves a translucent back button. Enabled only in Context Studio; also available from the thin rail or `Ctrl+Shift+F`. |
+
+Changing layout applies immediately and saves to `settings.json`. Studio focus always exits back to the normal Studio chrome. Site fullscreen is independent of Studio focus and works in both layouts.
+
 ### Appearance
 
 ![Appearance settings](docs/context-appearance.png)
@@ -245,7 +293,7 @@ Open Settings with `Ctrl+,`, the gear in the tab rail, or the three-dot menu. Ev
 | Setting | What it does |
 | --- | --- |
 | **Accent colour** | Eight presets (Mint, Ember, Voltage, Magenta, Cyan, Violet, Gold, Frost) plus **Custom…** for any colour. Updates the chrome, active tab, icons, start page, buttons, and toasts instantly. |
-| **Compact tab rail** | Narrows the sidebar to icons only. Tab titles and close buttons hide; hover tooltips and middle-click still work. |
+| **Compact tab rail** | Narrows the Context Default sidebar to icons only. Tab titles and close buttons hide; hover tooltips and middle-click still work. Unavailable in Context Studio, which is always icon-only. |
 | **Show the clock on the start page** | Hides the clock/date block when off. |
 
 Compact rail mode keeps every action in reach:
@@ -258,7 +306,7 @@ Compact rail mode keeps every action in reach:
 | --- | --- |
 | **Save browsing history** | When off, page visits are not written to history. Existing history is not deleted. |
 | **Clear history** | Deletes all history after confirmation and refreshes start-page recents. |
-| **Clear cookies & site data** | Deletes cookies and visited links, signing you out of most sites. Local storage is not included in v0.1. |
+| **Clear cookies & site data** | Deletes cookies and visited links, signing you out of most sites. Local storage is not included in v0.2. |
 | **Clear cache** | Removes the HTTP cache. Pages re-download their resources next time. |
 | **Clear all browsing data** | History, cookies, visited links, and cache together, after confirmation. |
 | **Open data folder** | Opens `%APPDATA%\batcoif\Context`. |
@@ -268,8 +316,8 @@ Compact rail mode keeps every action in reach:
 
 ![About Context](docs/context-about.png)
 
-- Logo, name, **v0.1**, and "by batcoif".
-- Build details: Qt WebEngine version family, Python/PySide6, and the data folder.
+- Logo, name, **v0.2**, and "by batcoif".
+- Build details: version, available layouts, Qt WebEngine version family, Python/PySide6, and the data folder.
 - **Open documentation** and **Open data folder** buttons.
 - The dialog footer confirms that preferences are stored on this device only.
 
@@ -294,7 +342,7 @@ Compact rail mode keeps every action in reach:
 - History, bookmarks, and settings are plain JSON on your computer.
 - The start page is generated locally. Its quick links only navigate when you click them.
 - The start page uses local history to show **Jump back in**, but only the most recent unique pages, and only on your machine.
-- Clearing site data removes cookies, visited links, and cache; local storage for sites is not cleared in v0.1.
+- Clearing site data removes cookies, visited links, and cache; local storage for sites is not cleared in v0.2.
 - Qt WebEngine uses the Chromium network stack. Keep PySide6 updated to receive Chromium security fixes (see Troubleshooting).
 
 ### Permissions / admin
@@ -340,7 +388,7 @@ If that helps, update your graphics driver. Also try Settings → Privacy → **
 
 - Check the lock/globe icon in the address bar.
 - Try `Ctrl+Shift+R` to bypass the cache.
-- Some sites require features not implemented in v0.1 (extensions, DRM modules, advanced permissions).
+- Some sites require features not implemented in v0.2 (extensions, DRM modules, advanced permissions).
 - If the page is simply slow, clear the cache or check the site in another browser.
 
 ### Settings or history disappeared
@@ -402,20 +450,20 @@ context-browser/
    ├─ icons.py              Runtime SVG icons, logo, letter-tile favicons
    ├─ startpage.py          Generates the start page HTML/CSS/JS
    ├─ web.py                Chromium view/page, start-page URL interception
-   ├─ window.py             Main window, chrome, tabs, menus, downloads, find
-   ├─ settings_ui.py        Settings dialog (General/Appearance/Privacy/About)
+   ├─ window.py             Main window, chrome, layouts, tabs, menus, downloads, find
+   ├─ settings_ui.py        Settings dialog (General/Layouts/Appearance/Privacy/About)
    └─ widgets.py            Title bar, tab item, resize handles, toast
 ```
 
 ### How the pieces fit
 
 - **`app.py`** creates the QApplication, dark Qt palette, named persistent `QWebEngineProfile`, then the `MainWindow`.
-- **`window.py`** owns tab state: each tab is a `ContextView`, a `TabItem` widget in a vertical `QListWidget`, and an item in a `QStackedWidget`. Chrome is synchronised from the active tab.
-- **`web.py`** wraps `QWebEngineView`. It also intercepts main-frame navigations to `https://context.start/...` so the locally generated start page can trigger search, quick links, and settings without a network request or a JS bridge.
+- **`window.py`** owns tab state: each tab is a `ContextView`, a `TabItem` widget in a `QListWidget`, and an item in a `QStackedWidget`. Chrome is synchronised from the active tab. `apply_layout()` moves the same `QListWidget` between the sidebar and the top strip, so tabs and history are never rebuilt. It also coordinates app fullscreen, Studio focus, and site fullscreen through `_update_chrome_visibility()`.
+- **`web.py`** wraps `QWebEngineView`. It enables Chromium fullscreen support, and `window.py` connects `QWebEnginePage.fullScreenRequested` so a page can take over the window. It also intercepts main-frame navigations to `https://context.start/...` so the locally generated start page can trigger search, quick links, and settings without a network request or a JS bridge.
 - **`startpage.py`** returns one self-contained HTML document (inline CSS and JS, no external assets). Accent colours, recents, and the clock setting are injected at generation time.
 - **`storage.py`** keeps three small JSON documents and writes them atomically (write temp file, then replace).
-- **`settings_ui.py`** is frameless and modal, auto-saves each control, and calls back into the window for live appearance/compact changes and data clearing.
-- **`theme.py`** builds one global stylesheet from an accent colour. `apply_appearance()` rebuilds it, re-renders accent icons, and reloads open start pages.
+- **`settings_ui.py`** is frameless and modal, auto-saves each control, and calls back into the window for live appearance/layout/compact changes and data clearing.
+- **`theme.py`** builds one global stylesheet from an accent colour. `apply_appearance()` rebuilds it, re-renders accent icons, and reloads open start pages. Additional QSS covers the top tab strip, thin Studio rail, floating focus button, and disabled primary buttons.
 
 ### Adding a search engine
 
@@ -442,12 +490,15 @@ Edit `QUICK_LINKS` in `context_browser/config.py`: `(display name, URL, one-lett
 
 ---
 
-## 9. Known limitations (v0.1)
+## 9. Known limitations (v0.2)
 
 - Windows-focused launchers. The Python app itself is cross-platform, but the `.bat` setup files are Windows-specific.
 - No extensions, accounts, sync, or cloud features.
 - No private/incognito window yet.
-- No tab drag-to-reorder or tab groups.
+- No tab drag-to-reorder or tab groups; this applies to both layouts.
+- Studio focus is only available in Context Studio, by design.
+- The top tab strip scrolls but does not pin or group tabs.
+- Site fullscreen depends on the page's own controls; Context cannot force a site to exit fullscreen, though `Esc` generally does.
 - No built-in download manager/history; downloads prompt every time.
 - No print dialog, password manager, autofill, or media controls.
 - Local storage is not cleared by Privacy actions (cookies, cache, visited links and history are).
@@ -461,8 +512,8 @@ Edit `QUICK_LINKS` in `context_browser/config.py`: `(display name, URL, one-lett
 
 Planned ideas for later versions (not commitments):
 
-- **v0.2** — address-bar suggestions from history/bookmarks; tab drag reorder; download manager; print; per-site zoom memory; start-page bookmark pins; improved keyboard navigation.
-- **v0.3** — private window; configurable new-tab layout; better session manager; optional "open quick links in new tab"; theme presets beyond accent.
+- **v0.3** — address-bar suggestions from history/bookmarks; tab drag reorder; download manager; print; per-site zoom memory; start-page bookmark pins; improved keyboard navigation.
+- **v0.4** — private window; configurable new-tab layout; better session manager; optional "open quick links in new tab"; theme presets beyond accent.
 - **Later** — extension support exploration (constrained by Qt WebEngine), media controls, PWA-style shortcuts, Linux/macOS launch scripts.
 
 ---
@@ -470,6 +521,24 @@ Planned ideas for later versions (not commitments):
 ## 11. Update log
 
 Each release gets an entry with the date and a plain-language summary of what changed, what was fixed, and anything that affects how the browser is used. Bump `VERSION` in `context_browser/config.py` before shipping.
+
+### v0.2 — 7 December 2026 — Studio lights
+
+**Added**
+
+- **Layouts** settings page with two instant, remembered options: **Context Default** and **Context Studio**.
+- **Context Studio** moves tabs into a horizontally scrollable top strip and collapses the side menu to a thin, icon-only rail.
+- **Studio focus** button in the Studio rail and `Ctrl+Shift+F`: hides every tab and control, fills the window with the page, and leaves one translucent back button.
+- Focus back button walks page history when possible, otherwise leaves focus; `Esc` also exits.
+- Floating back button hides while a site owns the screen.
+
+**Fixed / changed**
+
+- Website-requested fullscreen now works: `QWebEnginePage.fullScreenRequested` is accepted, chrome is hidden, and the previous window state is restored on exit. This covers YouTube video fullscreen and similar players.
+- App fullscreen, Studio focus, and site fullscreen now share one chrome-visibility path, so they cannot leave each other in a half-hidden state.
+- Compact tab rail is now a Context Default option only; Context Studio is always icon-only.
+- Settings pages are now General, Layouts, Appearance, Privacy, About; the title-bar version chip opens About, and `Ctrl+Shift+Delete` still opens Privacy.
+- Version, About build details, start-page footer, and documentation all show **v0.2**.
 
 ### v0.1 — 7 December 2026 — First light
 
@@ -518,4 +587,4 @@ Each release gets an entry with the date and a plain-language summary of what ch
 - Interface framework: **Qt 6**.
 - Built as a personal, local-first browser project.
 
-Context v0.1 · © 2026 batcoif · No accounts, no sync, no telemetry.
+Context v0.2 · © 2026 batcoif · No accounts, no sync, no telemetry.

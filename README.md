@@ -1,12 +1,14 @@
 # Context
 
-### by batcoif · v0.1
+### by batcoif · v0.2
 
-A small, dark, custom-built web browser with vertical tabs, a start page that remembers where you were, and a settings suite that stays out of the way.
+A small, dark, custom-built web browser with two switchable layouts, a start page that remembers where you were, and a settings suite that stays out of the way.
 
 No accounts. No sync. No telemetry. Just the web, with your context.
 
 ![Context start page](docs/context-start.png)
+
+![Context Studio layout](docs/context-studio.png)
 
 ---
 
@@ -19,17 +21,22 @@ No accounts. No sync. No telemetry. Just the web, with your context.
 
 If the window does not appear, run **`run_context_debug.bat`** to keep a console open with the error output.
 
-## What's in v0.1
+## What's in v0.2
 
-- **Custom dark chrome** — frameless window, vertical tab rail, one configurable accent colour, compact rail mode, and a start page built from scratch.
+- **Two layouts**, switchable in Settings → Layouts:
+  - **Context Default** — the original vertical tab rail, full side menu, and compact-rail option.
+  - **Context Studio** — a horizontally scrollable tab strip along the top and a thin, icon-only side menu.
+- **Studio focus** — in Studio, one extra rail button (or `Ctrl+Shift+F`) hides every tab and control, leaving the page full-window with a single translucent back button. `Esc` leaves focus.
+- **Real site fullscreen** — pages that request fullscreen (for example a YouTube video) now take the whole window and restore your previous size when they exit. The floating back button hides while a site owns the screen.
+- **Custom dark chrome** — frameless window, one configurable accent colour, and a start page built from scratch.
 - **Real Chromium browsing** via Qt WebEngine — JavaScript, cookies, local storage, downloads, HTTPS, and `target="_blank"` popups (which open in new tabs).
 - **Tabs** — new/close/reopen, middle-click close, duplicate, close others, tab cycling, and optional session restore.
 - **Address bar** — type a URL or a search, with your chosen search engine, an HTTPS indicator, and a bookmark star.
 - **Start page** — live clock, greeting, search, quick links, and recents pulled from local history.
 - **Bookmarks and history** — stored locally, with menus and clear controls.
 - **Downloads** — always asks where to save, then confirms with a toast.
-- **Find in page** with match counts, **zoom**, and **fullscreen**.
-- **Settings suite** — General, Appearance, Privacy, About. Changes save instantly. Version `v0.1` is shown throughout.
+- **Find in page** with match counts, **zoom**, and app fullscreen.
+- **Settings suite** — General, Layouts, Appearance, Privacy, About. Changes save instantly. Version `v0.2` is shown throughout.
 
 ## Keyboard shortcuts (quick list)
 
@@ -44,7 +51,9 @@ If the window does not appear, run **`run_context_debug.bat`** to keep a console
 | `Ctrl+D` | Bookmark this page |
 | `Ctrl+F` | Find in page |
 | `Ctrl+,` | Settings |
+| `Ctrl+Shift+F` | Studio focus (Context Studio only) |
 | `F11` | Fullscreen |
+| `Esc` | Leave focus / exit fullscreen / close find |
 
 The full shortcut table, settings reference, data paths, architecture notes and the update log live in **[DOCUMENTATION.md](DOCUMENTATION.md)**.
 
@@ -61,4 +70,4 @@ The full shortcut table, settings reference, data paths, architecture notes and 
 - **Full reset:** delete the `%APPDATA%\batcoif\Context` and `%LOCALAPPDATA%\batcoif\Context` folders.
 - **Uninstall:** delete this project folder, `%USERPROFILE%\ContextBrowser`, and the two data folders above.
 
-Context v0.1 · © 2026 batcoif · Built with Python, PySide6 and Chromium.
+Context v0.2 · © 2026 batcoif · Built with Python, PySide6 and Chromium.

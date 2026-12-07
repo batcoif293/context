@@ -1,0 +1,521 @@
+# Context — Documentation
+
+**Context v0.1** · by **batcoif** · Last updated **7 December 2026**
+
+Context is a simple, dark-themed web browser built around vertical tabs, a personal start page, and a small settings suite. It runs on the Chromium engine through Qt WebEngine, and everything is stored locally on your machine.
+
+This file covers:
+
+- Quick start and first-run instructions
+- Interface tour
+- Complete feature list
+- Keyboard shortcuts
+- Settings reference
+- Data and privacy details
+- Troubleshooting and reset instructions
+- Project architecture for future changes
+- The update log (what changed in each version)
+
+---
+
+## 1. Quick start
+
+### Requirements
+
+| Requirement | Details |
+| --- | --- |
+| Operating system | Windows 10 or 11 (tested on Windows 11) |
+| Python | 3.10 or newer, available as `python` or `py -3` |
+| Disk space | About 250–300 MB for the PySide6/Qt WebEngine runtime |
+| Permissions | **None.** Nothing is installed to Program Files and no UAC prompt appears |
+| Internet | Required on first launch to download PySide6, and of course for browsing |
+
+### First launch
+
+1. Double-click **`run_context.bat`**.
+2. On the first run, the launcher:
+   - creates a private virtual environment at `%USERPROFILE%\ContextBrowser\venv`;
+   - installs the packages in `requirements.txt` (PySide6) into that environment;
+   - starts Context with `pythonw.exe`, so no console window lingers.
+3. Later launches skip setup and open in a second or two.
+
+If setup fails, run **`run_context_debug.bat`**. It uses the same environment but keeps a console window open and pauses on exit so you can read the error.
+
+### Running from source (developers)
+
+```bat
+python -m venv .venv
+call .venv\Scripts\activate
+pip install -r requirements.txt
+python -m context_browser
+```
+
+You can also run `python -m context_browser` directly with any Python environment that has PySide6 installed.
+
+---
+
+## 2. Interface tour
+
+![Context start page](docs/context-start.png)
+
+### Title bar
+
+- **CONTEXT** wordmark, the scan-frame logo, and **by batcoif**.
+- A **v0.1** chip; click it to open the About page in Settings.
+- Custom minimise, maximise/restore, and close buttons.
+- Drag the bar to move the window; double-click it to maximise or restore.
+
+### Vertical tab rail (left)
+
+- **New tab** button at the top.
+- One rounded entry per tab, with the site favicon (or a generated letter tile) and an elided title.
+- The active tab gets an accent-tinted background and an accent bar.
+- Close with the `×` button, a middle-click, or the tab's right-click menu (Close, Duplicate, Close others, New tab).
+- Bottom rail buttons: **Bookmarks**, **History**, **Downloads** (opens the folder), **Settings**.
+- `Context v0.1` is printed at the bottom.
+
+### Toolbar
+
+- Back, forward, reload, and home.
+- Rounded address bar:
+  - a search icon on new tabs, a lock for HTTPS, or a globe for plain HTTP;
+  - type a URL, domain, `localhost` address, or search words and press `Enter`;
+  - the star on the right bookmarks or unbookmarks the current page.
+- The three-dot menu on the right contains new tab, reopen, bookmarks, history, downloads folder, zoom, find, settings, about, and quit.
+
+### Content area
+
+- A thin accent loading bar appears under the toolbar while pages load.
+- Find-in-page bar slides in under the toolbar when you press `Ctrl+F`.
+- Toasts appear in the bottom-right for bookmarks, downloads, zoom changes, and cleared data.
+- Fullscreen (`F11`) hides the title bar, tab rail, and toolbar. Press `F11` or `Esc` to return.
+
+### Start page
+
+Every new tab opens the Context start page:
+
+- live clock and date (can be hidden in Settings);
+- time-based greeting;
+- large search field, which uses your selected search engine;
+- quick links to YouTube, GitHub, Reddit, Wikipedia, Twitch, and Spotify;
+- **Jump back in** — your most recent pages from local history;
+- a shortcut to Settings (`Ctrl+,`);
+- version and shortcut hints in the footer.
+
+The start page is generated locally. It does not call any Context server, because there isn't one.
+
+---
+
+## 3. Features
+
+### Tabs
+
+- New tabs via the rail button, `Ctrl+T`, the menu, or `target="_blank"` / `window.open` links.
+- Popups open as real Context tabs and load immediately.
+- Reopen the last closed tab with `Ctrl+Shift+T` (up to 20 remembered).
+- Cycle with `Ctrl+Tab` and `Ctrl+Shift+Tab`.
+- Jump to a tab with `Ctrl+1` … `Ctrl+8`; `Ctrl+9` selects the last tab.
+- Closing the final tab opens a fresh start page instead of quitting the app.
+- Active tab title and favicon update live.
+
+### Address bar
+
+Context decides between URL and search automatically:
+
+| You type | Context does |
+| --- | --- |
+| `example.com` | Opens `https://example.com` |
+| `http://localhost:3000` | Opens it as a local address |
+| `127.0.0.1:8000/test` | Opens `http://127.0.0.1:8000/test` |
+| `https://github.com` | Opens it directly |
+| `hello world` | Searches with your chosen engine |
+| `mailto:someone@example.com` | Hands off to your default mail app |
+| `file:///C:/...` | Opens a local file |
+
+Security indicator:
+
+- **Lock** (accent colour) = HTTPS.
+- **Globe** = HTTP or another scheme.
+- **Search** = the Context start page.
+
+### Bookmarks
+
+- Click the star, press `Ctrl+D`, or use the Bookmarks menu.
+- Bookmarks are toggled: clicking again removes the current page.
+- The Bookmarks rail button lists up to 25 saved pages.
+- "Remove all bookmarks…" asks for confirmation.
+- The star is disabled on the start page and other non-web pages.
+
+### History
+
+- Recorded automatically when a page finishes loading, if **Save browsing history** is enabled.
+- Duplicate consecutive visits within 30 seconds are merged.
+- Up to 2,000 entries are kept; the newest 18 appear in the History menu, and the newest unique pages feed the start page.
+- `Ctrl+H` opens the history menu.
+- Clear it from the History menu or Settings → Privacy.
+
+### Downloads
+
+- Any Chromium download opens a **Save file** dialog, starting in your configured downloads folder (system Downloads by default).
+- After saving, a toast tracks the start and completion.
+- The **Downloads** rail button or `Ctrl+J` opens the folder.
+- Failed or cancelled downloads show a toast. No persistent download history is kept in v0.1.
+
+### Find in page
+
+- `Ctrl+F` opens the find bar.
+- Type to search as you go.
+- `Enter` / the down button finds the next match; `Shift+Enter` / the up button finds the previous one.
+- The count shows `current of total`, or **No matches**.
+- `Esc` or the `×` closes the bar.
+
+### Zoom and fullscreen
+
+- `Ctrl+=` zoom in, `Ctrl+-` zoom out, `Ctrl+0` reset to 100%.
+- Zoom is per tab and persists while that tab is open.
+- `F11` toggles fullscreen; `Esc` exits.
+
+### Startup modes
+
+Set in Settings → General:
+
+- **New tab page** — opens the Context start page.
+- **Open my homepage** — opens the URL you set as your homepage.
+- **Restore last session** — reopens the web pages that were open when you last closed Context. Start pages and `about:blank` are not saved.
+
+The **home** button opens your homepage if one is set, otherwise the start page.
+
+---
+
+## 4. Keyboard shortcuts
+
+| Shortcut | Action |
+| --- | --- |
+| `Ctrl+T` | New tab |
+| `Ctrl+W` | Close current tab |
+| `Ctrl+Shift+T` | Reopen the last closed tab |
+| `Ctrl+Tab` | Next tab |
+| `Ctrl+Shift+Tab` | Previous tab |
+| `Ctrl+1` … `Ctrl+8` | Select tab 1–8 |
+| `Ctrl+9` | Select the last tab |
+| `Ctrl+L` / `Alt+D` | Focus and select the address bar |
+| `Ctrl+R` / `F5` | Reload |
+| `Ctrl+Shift+R` | Reload bypassing the cache |
+| `Alt+Left` | Back |
+| `Alt+Right` | Forward |
+| `Ctrl+D` | Bookmark / unbookmark current page |
+| `Ctrl+H` | Open the history menu |
+| `Ctrl+J` | Open the downloads folder |
+| `Ctrl+F` | Find in page |
+| `Ctrl+=` | Zoom in |
+| `Ctrl+-` | Zoom out |
+| `Ctrl+0` | Reset zoom to 100% |
+| `Ctrl+,` | Open Settings |
+| `Ctrl+Shift+Delete` | Open Settings → Privacy |
+| `F11` | Toggle fullscreen |
+| `Esc` | Exit fullscreen or close the find bar |
+| `Ctrl+Q` | Quit Context |
+| `Enter` (start page) | Search or open what you typed |
+| `Shift+Enter` (find bar) | Previous match |
+| Middle-click a tab | Close it |
+
+Window controls: double-click the title bar to maximise/restore. Drag window edges to resize.
+
+---
+
+## 5. Settings reference
+
+Open Settings with `Ctrl+,`, the gear in the tab rail, or the three-dot menu. Every change saves immediately.
+
+![Context settings](docs/context-settings.png)
+
+### General
+
+| Setting | What it does |
+| --- | --- |
+| **When Context opens** | New tab page, homepage, or restore last session. |
+| **Homepage** | Used by the home button and the "Open my homepage" startup option. Leave blank to use the start page. |
+| **Search engine** | DuckDuckGo, Google, Brave Search, Startpage, Bing, or Ecosia. Used for text typed into the address bar or start page. |
+| **Downloads folder** | Starting folder for the save dialog. **Choose…** picks a folder; **Reset** returns to the system Downloads folder. |
+
+### Appearance
+
+![Appearance settings](docs/context-appearance.png)
+
+| Setting | What it does |
+| --- | --- |
+| **Accent colour** | Eight presets (Mint, Ember, Voltage, Magenta, Cyan, Violet, Gold, Frost) plus **Custom…** for any colour. Updates the chrome, active tab, icons, start page, buttons, and toasts instantly. |
+| **Compact tab rail** | Narrows the sidebar to icons only. Tab titles and close buttons hide; hover tooltips and middle-click still work. |
+| **Show the clock on the start page** | Hides the clock/date block when off. |
+
+Compact rail mode keeps every action in reach:
+
+![Compact tab rail](docs/context-compact.png)
+
+### Privacy
+
+| Setting / action | What it does |
+| --- | --- |
+| **Save browsing history** | When off, page visits are not written to history. Existing history is not deleted. |
+| **Clear history** | Deletes all history after confirmation and refreshes start-page recents. |
+| **Clear cookies & site data** | Deletes cookies and visited links, signing you out of most sites. Local storage is not included in v0.1. |
+| **Clear cache** | Removes the HTTP cache. Pages re-download their resources next time. |
+| **Clear all browsing data** | History, cookies, visited links, and cache together, after confirmation. |
+| **Open data folder** | Opens `%APPDATA%\batcoif\Context`. |
+| **Open documentation** | Opens this file in your default Markdown/editor app. |
+
+### About
+
+![About Context](docs/context-about.png)
+
+- Logo, name, **v0.1**, and "by batcoif".
+- Build details: Qt WebEngine version family, Python/PySide6, and the data folder.
+- **Open documentation** and **Open data folder** buttons.
+- The dialog footer confirms that preferences are stored on this device only.
+
+---
+
+## 6. Data, privacy and permissions
+
+### What is stored, and where
+
+| Data | Location |
+| --- | --- |
+| Settings (`settings.json`) | `%APPDATA%\batcoif\Context\` |
+| History (`history.json`) | `%APPDATA%\batcoif\Context\` |
+| Bookmarks (`bookmarks.json`) | `%APPDATA%\batcoif\Context\` |
+| Browser profile: cookies, local storage, visited links | `%APPDATA%\batcoif\Context\profile\` |
+| HTTP cache | `%LOCALAPPDATA%\batcoif\Context\cache\` |
+| Python runtime and PySide6 | `%USERPROFILE%\ContextBrowser\venv\` |
+
+### Privacy summary
+
+- No analytics, telemetry, accounts, or sync. Context does not contact batcoif or any project server.
+- History, bookmarks, and settings are plain JSON on your computer.
+- The start page is generated locally. Its quick links only navigate when you click them.
+- The start page uses local history to show **Jump back in**, but only the most recent unique pages, and only on your machine.
+- Clearing site data removes cookies, visited links, and cache; local storage for sites is not cleared in v0.1.
+- Qt WebEngine uses the Chromium network stack. Keep PySide6 updated to receive Chromium security fixes (see Troubleshooting).
+
+### Permissions / admin
+
+Context never asks for administrator rights:
+
+- PySide6 installs into a user-owned virtual environment.
+- All app data goes to the current user's AppData folders.
+- No services, scheduled tasks, drivers, or registry hives are installed.
+
+If you delete the whole project, the only leftovers are the data folders and `%USERPROFILE%\ContextBrowser`.
+
+---
+
+## 7. Troubleshooting
+
+### The window never appears
+
+1. Run **`run_context_debug.bat`**.
+2. Check that Python 3.10+ is installed: `python --version`.
+3. If PySide6 failed to install, delete `%USERPROFILE%\ContextBrowser\venv` and run `run_context.bat` again.
+4. Check disk space (300 MB free is comfortable).
+
+### "Could not prepare the data folder"
+
+The AppData folders may be read-only or blocked by a security tool. Check that you can write to:
+
+- `%APPDATA%\batcoif\Context`
+- `%LOCALAPPDATA%\batcoif\Context`
+
+### Pages are blank or graphics look wrong
+
+Qt WebEngine uses Chromium's GPU path. Try a software-rendering launch from a command prompt:
+
+```bat
+set QTWEBENGINE_CHROMIUM_FLAGS=--disable-gpu
+run_context.bat
+```
+
+If that helps, update your graphics driver. Also try Settings → Privacy → **Clear cache**.
+
+### A site does not work
+
+- Check the lock/globe icon in the address bar.
+- Try `Ctrl+Shift+R` to bypass the cache.
+- Some sites require features not implemented in v0.1 (extensions, DRM modules, advanced permissions).
+- If the page is simply slow, clear the cache or check the site in another browser.
+
+### Settings or history disappeared
+
+- Settings are written on each change to `%APPDATA%\batcoif\Context\settings.json`.
+- Check that the folder is writable and that OneDrive/antivirus is not locking the file.
+- Context uses atomic writes, so a crash should not leave a half-written file.
+
+### Reset preferences (keep history and bookmarks)
+
+Close Context, delete `%APPDATA%\batcoif\Context\settings.json`, and reopen. The defaults return: Mint accent, new-tab startup, DuckDuckGo, full rail, clock on.
+
+### Full reset
+
+Close Context and delete:
+
+```text
+%APPDATA%\batcoif\Context
+%LOCALAPPDATA%\batcoif\Context
+```
+
+This removes preferences, history, bookmarks, cookies, and cache.
+
+### Uninstall
+
+1. Delete this project folder.
+2. Delete `%USERPROFILE%\ContextBrowser`.
+3. Optionally delete the two AppData folders above.
+
+### Keep the engine secure
+
+Chromium updates arrive through PySide6. Occasionally run:
+
+```bat
+%USERPROFILE%\ContextBrowser\venv\Scripts\python.exe -m pip install --upgrade PySide6
+```
+
+Then restart Context.
+
+---
+
+## 8. Project architecture
+
+```text
+context-browser/
+├─ run_context.bat          One-click launcher; creates the private venv, installs deps
+├─ run_context_debug.bat    Same app with a visible console for diagnostics
+├─ requirements.txt         PySide6 version range
+├─ README.md                Short overview and quick start
+├─ DOCUMENTATION.md         This file
+├─ docs/                    Screenshots used by the docs
+└─ context_browser/
+   ├─ __init__.py           Version and author metadata
+   ├─ __main__.py           python -m context_browser entry point
+   ├─ app.py                QApplication, palette, profile, window startup
+   ├─ config.py             Version, search engines, accents, quick links
+   ├─ storage.py            Atomic JSON stores for settings/history/bookmarks
+   ├─ theme.py              Dark palette and the global Qt stylesheet
+   ├─ icons.py              Runtime SVG icons, logo, letter-tile favicons
+   ├─ startpage.py          Generates the start page HTML/CSS/JS
+   ├─ web.py                Chromium view/page, start-page URL interception
+   ├─ window.py             Main window, chrome, tabs, menus, downloads, find
+   ├─ settings_ui.py        Settings dialog (General/Appearance/Privacy/About)
+   └─ widgets.py            Title bar, tab item, resize handles, toast
+```
+
+### How the pieces fit
+
+- **`app.py`** creates the QApplication, dark Qt palette, named persistent `QWebEngineProfile`, then the `MainWindow`.
+- **`window.py`** owns tab state: each tab is a `ContextView`, a `TabItem` widget in a vertical `QListWidget`, and an item in a `QStackedWidget`. Chrome is synchronised from the active tab.
+- **`web.py`** wraps `QWebEngineView`. It also intercepts main-frame navigations to `https://context.start/...` so the locally generated start page can trigger search, quick links, and settings without a network request or a JS bridge.
+- **`startpage.py`** returns one self-contained HTML document (inline CSS and JS, no external assets). Accent colours, recents, and the clock setting are injected at generation time.
+- **`storage.py`** keeps three small JSON documents and writes them atomically (write temp file, then replace).
+- **`settings_ui.py`** is frameless and modal, auto-saves each control, and calls back into the window for live appearance/compact changes and data clearing.
+- **`theme.py`** builds one global stylesheet from an accent colour. `apply_appearance()` rebuilds it, re-renders accent icons, and reloads open start pages.
+
+### Adding a search engine
+
+Edit `SEARCH_ENGINES` in `context_browser/config.py` with a display name and a query URL containing `{q}`. It appears in Settings automatically.
+
+### Adding a quick link
+
+Edit `QUICK_LINKS` in `context_browser/config.py`: `(display name, URL, one-letter mark)`. The start page rebuilds it on the next new tab or accent change.
+
+### Changing the version
+
+1. Update `VERSION` in `context_browser/config.py`.
+2. Update the version strings in this document and the README.
+3. Add an entry to the **Update log** below.
+4. Optionally update `__version__` in `context_browser/__init__.py`.
+
+### Design tokens
+
+- Background `#08090c`, title bar `#0b0d11`, sidebar `#0c0f14`, panels `#11141b`/`#151a22`, borders `#222833`.
+- Text `#e7ecf5`, muted `#8b93a7`.
+- Default accent **Mint** `#00e6a8`; all accent tints are derived at runtime.
+- Typography: Segoe UI Variable Text / Segoe UI, with Bahnschrift for the wordmark.
+- Shape language: rounded 9–19 px, subtle 1 px borders, no heavy shadows or glass effects.
+
+---
+
+## 9. Known limitations (v0.1)
+
+- Windows-focused launchers. The Python app itself is cross-platform, but the `.bat` setup files are Windows-specific.
+- No extensions, accounts, sync, or cloud features.
+- No private/incognito window yet.
+- No tab drag-to-reorder or tab groups.
+- No built-in download manager/history; downloads prompt every time.
+- No print dialog, password manager, autofill, or media controls.
+- Local storage is not cleared by Privacy actions (cookies, cache, visited links and history are).
+- Session restore only reopens `http://` and `https://` tabs.
+- No automatic updates. Updating the PySide6 package updates the Chromium engine.
+- No built-in ad blocker or tracker blocking beyond Chromium defaults.
+
+---
+
+## 10. Roadmap
+
+Planned ideas for later versions (not commitments):
+
+- **v0.2** — address-bar suggestions from history/bookmarks; tab drag reorder; download manager; print; per-site zoom memory; start-page bookmark pins; improved keyboard navigation.
+- **v0.3** — private window; configurable new-tab layout; better session manager; optional "open quick links in new tab"; theme presets beyond accent.
+- **Later** — extension support exploration (constrained by Qt WebEngine), media controls, PWA-style shortcuts, Linux/macOS launch scripts.
+
+---
+
+## 11. Update log
+
+Each release gets an entry with the date and a plain-language summary of what changed, what was fixed, and anything that affects how the browser is used. Bump `VERSION` in `context_browser/config.py` before shipping.
+
+### v0.1 — 7 December 2026 — First light
+
+**Added**
+
+- Context identity: name, scan-frame logo, "by batcoif", and `v0.1` shown in the title bar, tab rail, start page, settings, and About.
+- Custom frameless dark window with draggable title bar, custom minimise/maximise/close buttons, edge resizing, and maximised-state icon switching.
+- Vertical tab rail with favicons/letter tiles, active accent bar, close buttons on hover/active, middle-click close, and a right-click menu (close, duplicate, close others, new tab).
+- Full tab lifecycle: new tab, close tab, reopen closed tab (20 deep), tab cycling, number shortcuts, and popup handling via `target="_blank"`/`window.open`.
+- Chromium browsing through Qt WebEngine with a persistent, user-local profile and `Context/0.1` user-agent suffix.
+- Address bar: URL vs. search resolution, localhost/IP handling, external scheme hand-off, HTTPS/HTTP/start-page indicator, and bookmark star.
+- Locally generated start page: live clock/date, time-based greeting, large search box, six quick links, recent pages, settings shortcut, version footer, and responsive layout.
+- Six search engines: DuckDuckGo, Google, Brave Search, Startpage, Bing, Ecosia.
+- Bookmarks with toggle star, menu list, remove-all confirmation, and local JSON storage.
+- History with automatic recording, duplicate coalescing, 2,000-entry cap, menu, recent-pages feed, and clearing.
+- Downloads with save dialog, configurable starting folder, and start/finish/failure toasts.
+- Find in page with incremental search, next/previous, match counts, and `Esc`/close.
+- Zoom in/out/reset, fullscreen (chrome hidden), and reload/cache-bypass reload.
+- Settings dialog: General (startup, homepage, search engine, downloads folder), Appearance (8 accent presets + custom colour, compact rail, start-page clock), Privacy (history toggle, clear history/cookies/cache/all, storage paths, docs shortcut), About (version, build, credits).
+- Live accent system that recolours chrome, icons, start pages, buttons, menus, and toasts without restarting.
+- Compact tab rail mode.
+- Session restore option, with the last session saved on close.
+- Local JSON storage with atomic writes and no admin requirements.
+- Launchers `run_context.bat` (normal) and `run_context_debug.bat` (console diagnostics), plus first-run dependency setup in a user-owned venv.
+- Documentation: README, this full guide, screenshots, feature reference, shortcuts, architecture notes, and troubleshooting.
+
+**Fixed during the v0.1 build**
+
+- Replaced an unreliable Qt-resource JavaScript bridge with direct interception of `https://context.start/...` navigations, so start-page search, quick links and Settings work without a channel.
+- Corrected the find-result API to use `activeMatch()` and display accurate match counts.
+- Fixed percentage-decoding of quick-link URLs passed from the start page.
+- Prevented start pages from being bookmarked or saved to history.
+- Fixed the settings header version chip stretching, and made the About page fit its buttons without scrolling.
+- Removed a redundant cache subfolder and aligned docs with the real data locations.
+
+**Known at release**
+
+- See the limitations list above.
+
+---
+
+## 12. Credits
+
+- **Context** concept, design, and code: **batcoif**.
+- Browser engine: **Qt WebEngine** (Chromium), via **PySide6**.
+- Interface framework: **Qt 6**.
+- Built as a personal, local-first browser project.
+
+Context v0.1 · © 2026 batcoif · No accounts, no sync, no telemetry.

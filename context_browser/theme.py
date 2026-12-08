@@ -71,7 +71,8 @@ QWidget {
 QWidget#Root { background: __BG__; }
 QWidget#TitleBar { background: __TITLEBAR__; border-bottom: 1px solid __BORDER__; }
 QWidget#Sidebar { background: __SIDEBAR__; border-right: 1px solid __BORDER__; }
-QWidget#TabsStrip { background: __TITLEBAR__; border-bottom: 1px solid __BORDER__; }
+QWidget#TitleTabs { background: transparent; }
+QWidget#BottomDock { background: __TITLEBAR__; border-top: 1px solid __BORDER__; }
 QWidget#Toolbar { background: __BG__; }
 QWidget#ContentHost { background: __BG__; }
 
@@ -91,13 +92,13 @@ QToolButton#FocusButton {
 QToolButton#FocusButton:hover { background: __ACCENT_16__; border-color: __ACCENT_40__; }
 
 QToolButton#FocusBack {
-    background: rgba(8, 10, 14, 0.30);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(10, 12, 18, 0.74);
+    border: 1px solid rgba(255, 255, 255, 0.20);
     border-radius: 21px;
 }
 QToolButton#FocusBack:hover {
-    background: rgba(8, 10, 14, 0.62);
-    border-color: rgba(255, 255, 255, 0.30);
+    background: rgba(10, 12, 18, 0.92);
+    border-color: rgba(255, 255, 255, 0.42);
 }
 
 QLabel#Brand {
@@ -204,8 +205,8 @@ QListWidget#TabList::item {
 }
 QListWidget#TabList::item:selected { background: __ACCENT_12__; }
 QListWidget#TabList::item:hover:!selected { background: __HOVER__; }
-QListWidget#TabList[studio="true"] { padding: 0 2px; }
-QListWidget#TabList[studio="true"]::item { margin: 3px 2px; border-radius: 8px; }
+QListWidget#TabList[inline="true"] { padding: 0 2px; }
+QListWidget#TabList[inline="true"]::item { margin: 3px 2px; border-radius: 8px; }
 
 QLabel#TabTitle { color: __TEXT_DIM__; font-size: 12.5px; }
 QLabel#TabTitle[active="true"] { color: __TEXT__; font-weight: 600; }
@@ -225,6 +226,16 @@ QToolButton#RailButton {
     font-size: 12.5px;
 }
 QToolButton#RailButton:hover { background: __HOVER__; color: __TEXT__; }
+
+QToolButton#DockButton {
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+}
+QToolButton#DockButton:hover { background: __HOVER__; }
+QToolButton#DockButton:pressed { background: __PRESS__; }
+QFrame#DockDivider { background: __BORDER__; border: none; }
+QLabel#DockVersion { color: __MUTED2__; font-size: 11px; padding-right: 4px; }
 
 /* Main buttons */
 QPushButton {
@@ -327,8 +338,8 @@ QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: trans
 
 QScrollBar:horizontal {
     background: transparent;
-    height: 10px;
-    margin: 2px;
+    height: 6px;
+    margin: 0;
 }
 QScrollBar::handle:horizontal {
     background: __SCROLL__;
@@ -434,21 +445,18 @@ QFrame#Card {
     border: 1px solid __BORDER__;
     border-radius: 12px;
 }
-QPushButton#LayoutChoice {
+QFrame#LayoutCard {
     background: __FIELD__;
     border: 1px solid __BORDER__;
-    border-radius: 11px;
-    padding: 13px 16px;
-    text-align: left;
-    font-weight: 600;
-    font-size: 13.5px;
+    border-radius: 12px;
 }
-QPushButton#LayoutChoice:hover { border-color: __BORDER_STRONG__; }
-QPushButton#LayoutChoice:checked {
-    background: __ACCENT_09__;
+QFrame#LayoutCard:hover { border-color: __BORDER_STRONG__; }
+QFrame#LayoutCard[selected="true"] {
+    background: __ACCENT_06__;
     border: 1px solid __ACCENT_60__;
-    color: __TEXT__;
 }
+QLabel#LayoutPreview { background: transparent; border: none; }
+QLabel#LayoutTitle { color: __TEXT__; font-size: 14px; font-weight: 600; }
 QFrame#Divider { background: __BORDER__; border: none; max-height: 1px; min-height: 1px; }
 QScrollArea { background: transparent; border: none; }
 QScrollArea > QWidget > QWidget { background: transparent; }

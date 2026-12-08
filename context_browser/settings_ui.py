@@ -4,10 +4,9 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from PySide6.QtCore import QPoint, QSize, Qt, QTimer
-from PySide6.QtGui import QColor
+from PySide6.QtCore import QPoint, QSize, Qt, QTimer, Signal
+from PySide6.QtGui import QColor, QPixmap
 from PySide6.QtWidgets import (
-    QButtonGroup,
     QCheckBox,
     QColorDialog,
     QComboBox,
@@ -30,6 +29,7 @@ from PySide6.QtWidgets import (
 
 from .config import ACCENTS, SEARCH_ENGINES, VERSION
 from .icons import brand_pixmap, icon
+from .layout_previews import layout_preview
 
 STARTUP_OPTIONS = [
     ("New tab page", "newtab"),
@@ -46,7 +46,12 @@ LAYOUT_OPTIONS = [
     (
         "Context Studio",
         "studio",
-        "A scrollable tab strip along the top and a thin icon-only side menu.",
+        "Tabs sit inline in the title bar, with a thin icon-only side rail.",
+    ),
+    (
+        "Context Flow",
+        "flow",
+        "Tabs inline in the title bar, no side rail, and tools in a slim bottom dock.",
     ),
 ]
 
@@ -82,6 +87,81 @@ class _DragHeader(QWidget):
         super().mouseReleaseEvent(event)
 
 
+class LayoutCard(QFrame):
+    """A clickable layout choice with a painted mock-up and description."""
+
+    clicked = Signal(str)
+
+    def __init__(
+        self,
+        value: str,
+        title: str,
+        description: str,
+        preview: QPixmap,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(parent)
+        self.value = value
+        self.setObjectName("LayoutCard")
+        self.setProperty("selected", "false")
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 12, 14, 12)
+        row.setSpacing(14)
+
+        self.image = QLabel(self)
+        self.image.setObjectName("LayoutPreview")
+        self.image.setPixmap(preview)
+        self.image.setFixedSize(176, 104)
+        self.image.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.image.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        row.addWidget(self.image, 0, Qt.AlignmentFlag.AlignVCenter)
+
+        text = QVBoxLayout()
+        text.setContentsMargins(0, 0, 0, 0)
+        text.setSpacing(5)
+
+        name = QLabel(title, self)
+        name.setObjectName("LayoutTitle")
+        name.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        text.addWidget(name)
+
+        hint = QLabel(description, self)
+        hint.setObjectName("Hint")
+        hint.setWordWrap(True)
+        hint.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        text.addWidget(hint)
+
+        self.badge = QLabel("ACTIVE", self)
+        self.badge.setObjectName("AccentChip")
+        self.badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.badge.hide()
+        text.addWidget(self.badge, 0, Qt.AlignmentFlag.AlignLeft)
+        text.addStretch(1)
+        row.addLayout(text, 1)
+
+    def set_selected(self, selected: bool) -> None:
+        self.setProperty("selected", "true" if selected else "false")
+        self.style().unpolish(self)
+        self.style().polish(self)
+        self.badge.setVisible(selected)
+
+    def set_preview(self, preview: QPixmap) -> None:
+        self.image.setPixmap(preview)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802
+        if (
+            event.button() == Qt.MouseButton.LeftButton
+            and self.rect().contains(event.position().toPoint())
+        ):
+            self.clicked.emit(self.value)
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+
 class SettingsDialog(QDialog):
     def __init__(self, window, initial_page: int = 0) -> None:
         super().__init__(window)
@@ -96,7 +176,7 @@ class SettingsDialog(QDialog):
 
         available = window.screen().availableGeometry() if window.screen() else None
         width = 920 if available is None else max(680, min(920, available.width() - 80))
-        height = 650 if available is None else max(470, min(650, available.height() - 80))
+        height = 700 if available is None else max(470, min(700, available.height() - 80))
         self.setFixedSize(width, height)
 
         shell = QFrame(self)
@@ -420,111 +500,54 @@ class SettingsDialog(QDialog):
     def _build_layouts(self) -> QWidget:
         page, layout = self._page(
             "Layouts",
-            "Choose where tabs and tools live, and how far focus goes.",
+            "Pick where tabs and tools live. Focus works in Studio and Flow; each layout switches instantly and keeps your tabs.",
         )
 
         layout_card = self._card(layout, "Browser layout")
-        row = QWidget(layout_card.parentWidget())
-        row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(0, 0, 0, 0)
-        row_layout.setSpacing(14)
-
-        self.layout_buttons: dict[str, QPushButton] = {}
-        group = QButtonGroup(self)
-        group.setExclusive(True)
+        self.layout_cards: dict[str, LayoutCard] = {}
+        accent = str(self.settings.get("accent"))
         for label, value, description in LAYOUT_OPTIONS:
-            option = QWidget(row)
-            option_layout = QVBoxLayout(option)
-            option_layout.setContentsMargins(0, 0, 0, 0)
-            option_layout.setSpacing(6)
-            button = QPushButton(label, option)
-            button.setObjectName("LayoutChoice")
-            button.setCheckable(True)
-            button.setMinimumHeight(46)
-            button.setCursor(Qt.CursorShape.PointingHandCursor)
-            button.clicked.connect(
-                lambda checked=False, selected=value: self._set_layout(selected)
+            card = LayoutCard(
+                value,
+                label,
+                description,
+                layout_preview(value, accent, 176, 104),
+                layout_card.parentWidget(),
             )
-            group.addButton(button)
-            description_label = QLabel(description, option)
-            description_label.setObjectName("Hint")
-            description_label.setWordWrap(True)
-            option_layout.addWidget(button)
-            option_layout.addWidget(description_label)
-            row_layout.addWidget(option, 1)
-            self.layout_buttons[value] = button
-        layout_card.addWidget(row)
+            card.clicked.connect(self._set_layout)
+            layout_card.addWidget(card)
+            self.layout_cards[value] = card
         self._refresh_layout_choices()
-
-        focus_card = self._card(layout, "Studio focus")
-        self.focus_hint = QLabel("", focus_card.parentWidget())
-        self.focus_hint.setObjectName("Hint")
-        self.focus_hint.setWordWrap(True)
-        focus_card.addWidget(self.focus_hint)
-
-        self.focus_action = QPushButton("Enter Studio focus", focus_card.parentWidget())
-        self.focus_action.setObjectName("Primary")
-        self.focus_action.clicked.connect(self._enter_studio_focus)
-        focus_card.addWidget(self.focus_action)
-
-        focus_note = QLabel(
-            "Studio focus fills the screen with the current page and leaves one "
-            "translucent back button. Press Esc or use that button to leave. "
-            "When a site takes over the screen itself, such as a YouTube video, "
-            "the button hides until the site exits fullscreen.",
-            focus_card.parentWidget(),
-        )
-        focus_note.setObjectName("Hint")
-        focus_note.setWordWrap(True)
-        focus_card.addWidget(focus_note)
-        self._sync_focus_controls()
-
         layout.addStretch(1)
         return page
 
     def _refresh_layout_choices(self) -> None:
         current = str(self.settings.get("layout") or "default")
-        for value, button in self.layout_buttons.items():
-            button.setChecked(value == current)
+        for value, card in self.layout_cards.items():
+            card.set_selected(value == current)
 
     def _set_layout(self, value: str) -> None:
-        if value not in ("default", "studio"):
+        if value not in ("default", "studio", "flow"):
             return
         self.settings.set("layout", value)
         self.window_ref.apply_layout(save=False)
         self._refresh_layout_choices()
-        self._sync_focus_controls()
         self._sync_compact_setting()
-
-    def _sync_focus_controls(self) -> None:
-        studio = str(self.settings.get("layout") or "default") == "studio"
-        self.focus_action.setEnabled(studio)
-        if studio:
-            self.focus_hint.setText(
-                "Hide every tab and control and fill the screen with the page. "
-                "This is the extra button at the top of the Studio side menu."
-            )
-        else:
-            self.focus_hint.setText(
-                "Switch to Context Studio to use Studio focus. The focus button "
-                "appears at the top of the thin side menu."
-            )
-
-    def _enter_studio_focus(self) -> None:
-        if str(self.settings.get("layout") or "default") != "studio":
-            return
-        self.accept()
-        QTimer.singleShot(120, self.window_ref.enter_focus_mode)
 
     def _sync_compact_setting(self) -> None:
         if not hasattr(self, "compact_check"):
             return
-        studio = str(self.settings.get("layout") or "default") == "studio"
-        self.compact_check.setEnabled(not studio)
-        if studio:
+        layout = str(self.settings.get("layout") or "default")
+        self.compact_check.setEnabled(layout == "default")
+        if layout == "studio":
             self.compact_hint.setText(
-                "Context Studio always uses a thin, icon-only side menu, so this "
+                "Context Studio always uses a thin, icon-only side rail, so this "
                 "option is unavailable. It applies to Context Default."
+            )
+        elif layout == "flow":
+            self.compact_hint.setText(
+                "Context Flow has no side menu; its tools live in the bottom dock. "
+                "This option applies to Context Default."
             )
         else:
             self.compact_hint.setText("Collapses the sidebar to just tab icons.")
@@ -606,6 +629,9 @@ class SettingsDialog(QDialog):
         self.header_logo.setPixmap(brand_pixmap(24, color))
         if hasattr(self, "about_logo"):
             self.about_logo.setPixmap(brand_pixmap(64, color))
+        if hasattr(self, "layout_cards"):
+            for value, card in self.layout_cards.items():
+                card.set_preview(layout_preview(value, color, 176, 104))
 
     def _pick_custom_accent(self) -> None:
         current = QColor(str(self.settings.get("accent")))
@@ -771,8 +797,8 @@ class SettingsDialog(QDialog):
         text_layout.addWidget(tag)
 
         body = QLabel(
-            "A simple, dark browser built for focus: two layouts, a Studio mode that "
-            "leaves only the page, and settings that stay out of the way. "
+            "A simple, dark browser built for focus: three switchable layouts, a "
+            "page-only focus mode, and settings that stay out of the way. "
             "No accounts, no sync, no telemetry.",
             text_wrap,
         )
@@ -785,7 +811,11 @@ class SettingsDialog(QDialog):
 
         info_card = self._card(layout, "Build")
         self._info_row(info_card, "Version", f"v{VERSION}")
-        self._info_row(info_card, "Layouts", "Context Default · Context Studio")
+        self._info_row(
+            info_card,
+            "Layouts",
+            "Context Default · Context Studio · Context Flow",
+        )
         self._info_row(info_card, "Engine", "Qt WebEngine (Chromium)")
         self._info_row(info_card, "Built with", "Python · PySide6")
         self._info_row(info_card, "Data folder", str(self.window_ref.data_dir))

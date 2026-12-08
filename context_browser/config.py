@@ -1,6 +1,6 @@
 """Static configuration for Context."""
 
-VERSION = "0.2"
+VERSION = "0.3"
 APP_NAME = "Context"
 APP_AUTHOR = "batcoif"
 APP_ID = "batcoif.context"

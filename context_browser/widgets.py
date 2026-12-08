@@ -186,11 +186,21 @@ class TitleBar(QWidget):
         self.version_button.setToolTip("About Context")
         self.version_button.clicked.connect(self.versionClicked.emit)
 
+        # Tabs can live inline in the title bar (Studio and Flow layouts).
+        self.tabs_area = QWidget(self)
+        self.tabs_area.setObjectName("TitleTabs")
+        self.tabs_area.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+        self.tabs_layout = QHBoxLayout(self.tabs_area)
+        self.tabs_layout.setContentsMargins(0, 0, 8, 0)
+        self.tabs_layout.setSpacing(6)
+
         layout.addWidget(self.logo)
         layout.addWidget(self.brand)
         layout.addWidget(self.author)
         layout.addWidget(self.version_button)
-        layout.addStretch(1)
+        layout.addWidget(self.tabs_area, 1)
 
         self.min_button = self._window_button("minimize", "Minimise")
         self.max_button = self._window_button("maximize", "Maximise")
@@ -220,6 +230,12 @@ class TitleBar(QWidget):
     def set_maximized(self, maximized: bool) -> None:
         self.max_button.setIcon(icon("restore" if maximized else "maximize", "#c9d2e3", 15))
         self.max_button.setToolTip("Restore" if maximized else "Maximise")
+
+    def set_inline_tabs(self, inline: bool) -> None:
+        """Give the title bar room for tabs and hide the secondary branding."""
+        self.setFixedHeight(52 if inline else 44)
+        self.author.setVisible(not inline)
+        self.tabs_area.setVisible(True)
 
     # ------------------------------------------------------------------
     def mousePressEvent(self, event) -> None:  # noqa: N802

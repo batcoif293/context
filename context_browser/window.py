@@ -130,6 +130,19 @@ class MainWindow(QWidget):
         self.titlebar.maximizeClicked.connect(self.toggle_maximized)
         self.titlebar.closeClicked.connect(self.close)
         self.titlebar.versionClicked.connect(lambda: self.open_settings(4))
+
+        self.top_new_tab = QToolButton(self.titlebar)
+        self.top_new_tab.setObjectName("TopNewTab")
+        self.top_new_tab.setIcon(icon("plus", self._accent(), 16))
+        self.top_new_tab.setIconSize(QSize(16, 16))
+        self.top_new_tab.setFixedSize(30, 30)
+        self.top_new_tab.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.top_new_tab.setToolTip("New tab  (Ctrl+T)")
+        self.top_new_tab.clicked.connect(lambda: self.new_tab())
+        self.top_new_tab.hide()
+        self.titlebar.tabs_layout.addWidget(
+            self.top_new_tab, 0, Qt.AlignmentFlag.AlignVCenter
+        )
         root_layout.addWidget(self.titlebar)
 
         body = QWidget(root)
@@ -145,9 +158,6 @@ class MainWindow(QWidget):
         content_layout = QVBoxLayout(self.content_host)
         content_layout.setContentsMargins(0, 0, 0, 0)
         content_layout.setSpacing(0)
-
-        self.tabs_strip = self._build_tabs_strip()
-        content_layout.addWidget(self.tabs_strip)
 
         self.toolbar = self._build_toolbar()
         content_layout.addWidget(self.toolbar)
@@ -170,44 +180,49 @@ class MainWindow(QWidget):
         body_layout.addWidget(self.content_host, 1)
         root_layout.addWidget(body, 1)
 
+        self.bottom_dock = self._build_bottom_dock(root)
+        root_layout.addWidget(self.bottom_dock)
+
         self.toast = Toast(self.content_host)
         self.toast.place()
 
-        self.focus_back = QToolButton(self)
+        # Focus/exit button. A normal child widget cannot sit above Qt WebEngine's
+        # native render surface, which would swallow its clicks. A small owned
+        # tool window is a real top layer: it floats above the page, keeps its
+        # hover styling, and receives every click in its rectangle.
+        self.focus_layer = QWidget(
+            self,
+            Qt.WindowType.Tool
+            | Qt.WindowType.FramelessWindowHint
+            | Qt.WindowType.NoDropShadowWindowHint,
+        )
+        self.focus_layer.setObjectName("FocusLayer")
+        self.focus_layer.setAttribute(
+            Qt.WidgetAttribute.WA_TranslucentBackground, True
+        )
+        self.focus_layer.setAttribute(
+            Qt.WidgetAttribute.WA_ShowWithoutActivating, True
+        )
+        self.focus_layer.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.focus_layer.setFixedSize(42, 42)
+
+        layer_layout = QVBoxLayout(self.focus_layer)
+        layer_layout.setContentsMargins(0, 0, 0, 0)
+        layer_layout.setSpacing(0)
+
+        self.focus_back = QToolButton(self.focus_layer)
         self.focus_back.setObjectName("FocusBack")
         self.focus_back.setIcon(icon("back", "#ffffff", 20))
         self.focus_back.setIconSize(QSize(20, 20))
         self.focus_back.setFixedSize(42, 42)
         self.focus_back.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.focus_back.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.focus_back.setToolTip("Back · leave focus when there is no history  (Esc)")
         self.focus_back.clicked.connect(self._focus_back_pressed)
-        self.focus_back.hide()
+        layer_layout.addWidget(self.focus_back)
+        self.focus_layer.hide()
 
         self._build_resize_handles()
-
-    def _build_tabs_strip(self) -> QWidget:
-        strip = QWidget(self.content_host)
-        strip.setObjectName("TabsStrip")
-        strip.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        strip.setFixedHeight(58)
-        strip.hide()
-
-        layout = QHBoxLayout(strip)
-        layout.setContentsMargins(10, 4, 12, 4)
-        layout.setSpacing(8)
-        self.tabs_strip_layout = layout
-
-        self.top_new_tab = QToolButton(strip)
-        self.top_new_tab.setObjectName("TopNewTab")
-        self.top_new_tab.setIcon(icon("plus", self._accent(), 16))
-        self.top_new_tab.setIconSize(QSize(16, 16))
-        self.top_new_tab.setFixedSize(34, 34)
-        self.top_new_tab.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.top_new_tab.setToolTip("New tab  (Ctrl+T)")
-        self.top_new_tab.clicked.connect(lambda: self.new_tab())
-        layout.addWidget(self.top_new_tab, 0, Qt.AlignmentFlag.AlignVCenter)
-
-        return strip
 
     def _build_sidebar(self) -> QWidget:
         self.sidebar = QWidget(self)
@@ -230,7 +245,7 @@ class MainWindow(QWidget):
         layout.addWidget(self.new_tab_button)
 
         self.focus_button = self._rail_button(
-            "Focus", "focus", "Studio focus — just the webpage  (Ctrl+Shift+F)"
+            "Focus", "focus", "Focus — just the webpage  (Ctrl+Shift+F)"
         )
         self.focus_button.setObjectName("FocusButton")
         self.focus_button.setIcon(icon("focus", self._accent(), 20))
@@ -247,6 +262,18 @@ class MainWindow(QWidget):
         self.tab_list.currentRowChanged.connect(self._on_row_changed)
         self.tab_list.viewport().installEventFilter(self)
         layout.addWidget(self.tab_list, 1)
+
+        # Keeps the utility buttons at the bottom of the Studio rail once the
+        # tab list has moved up into the title bar.
+        self.sidebar_spacer = QWidget(self.sidebar)
+        self.sidebar_spacer.setSizePolicy(
+            QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Expanding
+        )
+        self.sidebar_spacer.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+        )
+        self.sidebar_spacer.hide()
+        layout.addWidget(self.sidebar_spacer, 1)
 
         self.bookmarks_button = self._rail_button("Bookmarks", "bookmark", "Bookmarks")
         self.history_button = self._rail_button("History", "history", "Browsing history")
@@ -356,6 +383,74 @@ class MainWindow(QWidget):
         button.setIcon(icon(icon_name, DEFAULT_ICON_COLOR, 20))
         button.setIconSize(QSize(20, 20))
         button.setFixedSize(36, 36)
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setToolTip(tooltip)
+        return button
+
+    def _build_bottom_dock(self, parent: QWidget) -> QWidget:
+        dock = QWidget(parent)
+        dock.setObjectName("BottomDock")
+        dock.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        dock.setFixedHeight(48)
+        dock.hide()
+
+        layout = QHBoxLayout(dock)
+        layout.setContentsMargins(10, 6, 12, 6)
+        layout.setSpacing(4)
+
+        self.dock_new_tab = self._dock_button(dock, "plus", "New tab  (Ctrl+T)")
+        self.dock_new_tab.setIcon(icon("plus", self._accent(), 18))
+        self.dock_new_tab.clicked.connect(lambda: self.new_tab())
+        layout.addWidget(self.dock_new_tab)
+
+        divider = QFrame(dock)
+        divider.setObjectName("DockDivider")
+        divider.setFixedSize(1, 22)
+        layout.addWidget(divider)
+
+        self.dock_bookmarks_button = self._dock_button(dock, "bookmark", "Bookmarks")
+        self.dock_history_button = self._dock_button(dock, "history", "Browsing history")
+        self.dock_downloads_button = self._dock_button(
+            dock, "download", "Open downloads folder"
+        )
+        self.dock_focus_button = self._dock_button(
+            dock, "focus", "Focus — just the webpage  (Ctrl+Shift+F)"
+        )
+        self.dock_settings_button = self._dock_button(
+            dock, "settings", "Context settings  (Ctrl+,)"
+        )
+
+        self.dock_bookmarks_button.clicked.connect(
+            lambda: self._show_bookmarks_menu(self.dock_bookmarks_button)
+        )
+        self.dock_history_button.clicked.connect(
+            lambda: self._show_history_menu(self.dock_history_button)
+        )
+        self.dock_downloads_button.clicked.connect(self.open_downloads_folder)
+        self.dock_focus_button.clicked.connect(self.enter_focus_mode)
+        self.dock_settings_button.clicked.connect(lambda: self.open_settings(0))
+
+        for button in (
+            self.dock_bookmarks_button,
+            self.dock_history_button,
+            self.dock_downloads_button,
+            self.dock_focus_button,
+            self.dock_settings_button,
+        ):
+            layout.addWidget(button)
+
+        layout.addStretch(1)
+        self.dock_version = QLabel(f"Context v{VERSION}", dock)
+        self.dock_version.setObjectName("DockVersion")
+        layout.addWidget(self.dock_version)
+        return dock
+
+    def _dock_button(self, parent: QWidget, icon_name: str, tooltip: str) -> QToolButton:
+        button = QToolButton(parent)
+        button.setObjectName("DockButton")
+        button.setIcon(icon(icon_name, "#8b93a7", 18))
+        button.setIconSize(QSize(18, 18))
+        button.setFixedSize(32, 32)
         button.setCursor(Qt.CursorShape.PointingHandCursor)
         button.setToolTip(tooltip)
         return button
@@ -494,50 +589,75 @@ class MainWindow(QWidget):
         self.new_tab_button.setIcon(icon("plus", accent, 16))
         self.top_new_tab.setIcon(icon("plus", accent, 16))
         self.focus_button.setIcon(icon("focus", accent, 20))
+        self.dock_new_tab.setIcon(icon("plus", accent, 18))
+        self.dock_focus_button.setIcon(icon("focus", accent, 18))
         for tab in self._tabs:
             tab.widget.set_accent(accent)
             if tab.favicon is None:
                 self._apply_fallback_icon(tab)
         self._update_star()
         self._update_security_icon()
+        self._update_focus_back_state()
         self.refresh_start_pages()
 
     def _layout_name(self) -> str:
-        return "studio" if str(self.settings.get("layout")) == "studio" else "default"
+        value = str(self.settings.get("layout"))
+        return value if value in ("studio", "flow") else "default"
 
     def _is_studio(self) -> bool:
         return self._layout_name() == "studio"
 
+    def _is_flow(self) -> bool:
+        return self._layout_name() == "flow"
+
+    def _inline_tabs(self) -> bool:
+        return self._layout_name() in ("studio", "flow")
+
+    def _focus_available(self) -> bool:
+        return self._inline_tabs()
+
     def _compact_active(self) -> bool:
-        return bool(self.settings.get("compact_rail")) and not self._is_studio()
+        return bool(self.settings.get("compact_rail")) and self._layout_name() == "default"
 
     def _tab_item_hint(self) -> QSize:
-        if self._is_studio():
-            return QSize(186, 38)
+        if self._inline_tabs():
+            return QSize(186, 36)
         return QSize(0, 42 if self._compact_active() else 46)
 
     def apply_layout(self, save: bool = True) -> None:
-        studio = self._is_studio()
+        layout = self._layout_name()
         if save:
-            self.settings.set("layout", "studio" if studio else "default")
-        if self._focus_mode and not studio:
+            self.settings.set("layout", layout)
+        if self._focus_mode and layout == "default":
             self.exit_focus_mode()
 
-        if studio and self.tab_list.parentWidget() is not self.tabs_strip:
-            self.sidebar_layout.removeWidget(self.tab_list)
-            self.tabs_strip_layout.addWidget(self.tab_list, 1)
-        elif not studio and self.tab_list.parentWidget() is not self.sidebar:
-            self.tabs_strip_layout.removeWidget(self.tab_list)
-            self.sidebar_layout.insertWidget(2, self.tab_list, 1)
-
+        self.titlebar.set_inline_tabs(self._inline_tabs())
+        self._place_tab_list()
         self._configure_tab_list()
         self._style_sidebar()
         self._resize_tabs()
         self._update_chrome_visibility()
 
+    def _place_tab_list(self) -> None:
+        """Move the one tab list between the sidebar and the title bar."""
+        if self._inline_tabs():
+            if self.tab_list.parentWidget() is not self.titlebar.tabs_area:
+                self.sidebar_layout.removeWidget(self.tab_list)
+                self.titlebar.tabs_layout.insertWidget(
+                    1, self.tab_list, 1, Qt.AlignmentFlag.AlignVCenter
+                )
+        else:
+            if self.tab_list.parentWidget() is not self.sidebar:
+                self.titlebar.tabs_layout.removeWidget(self.tab_list)
+                self.sidebar_layout.insertWidget(2, self.tab_list, 1)
+        # Reparenting hides a widget; the layout will place it, but show it now
+        # so the first switch into an inline layout is not a blank title bar.
+        self.tab_list.show()
+        self.tab_list.updateGeometry()
+
     def _configure_tab_list(self) -> None:
-        studio = self._is_studio()
-        if studio:
+        inline = self._inline_tabs()
+        if inline:
             self.tab_list.setViewMode(QListWidget.ViewMode.IconMode)
             self.tab_list.setFlow(QListWidget.Flow.LeftToRight)
             self.tab_list.setWrapping(False)
@@ -546,8 +666,8 @@ class MainWindow(QWidget):
             self.tab_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
             self.tab_list.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             self.tab_list.setHorizontalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
-            self.tab_list.setFixedHeight(48)
-            self.tab_list.setProperty("studio", "true")
+            self.tab_list.setFixedHeight(42)
+            self.tab_list.setProperty("inline", "true")
         else:
             self.tab_list.setViewMode(QListWidget.ViewMode.ListMode)
             self.tab_list.setFlow(QListWidget.Flow.TopToBottom)
@@ -558,20 +678,28 @@ class MainWindow(QWidget):
             self.tab_list.setVerticalScrollMode(QListWidget.ScrollMode.ScrollPerPixel)
             self.tab_list.setMinimumHeight(0)
             self.tab_list.setMaximumHeight(16777215)
-            self.tab_list.setProperty("studio", "false")
+            self.tab_list.setProperty("inline", "false")
         self.tab_list.style().unpolish(self.tab_list)
         self.tab_list.style().polish(self.tab_list)
 
     def _style_sidebar(self) -> None:
-        studio = self._is_studio()
+        layout = self._layout_name()
+        studio = layout == "studio"
+        flow = layout == "flow"
         compact = self._compact_active()
-        icon_only = studio or compact
+        icon_only = studio or flow or compact
 
         if studio:
             self.sidebar.setFixedWidth(54)
             self.sidebar_layout.setContentsMargins(7, 10, 7, 8)
             self.new_tab_button.hide()
             self.focus_button.show()
+            self.top_new_tab.show()
+        elif flow:
+            self.sidebar.setFixedWidth(54)
+            self.sidebar_layout.setContentsMargins(7, 10, 7, 8)
+            self.new_tab_button.hide()
+            self.focus_button.hide()
             self.top_new_tab.show()
         else:
             self.sidebar.setFixedWidth(78 if compact else 248)
@@ -580,6 +708,7 @@ class MainWindow(QWidget):
             self.focus_button.hide()
             self.top_new_tab.hide()
 
+        self.sidebar_spacer.setVisible(studio)
         self.new_tab_button.setText("" if compact else "New tab")
         self.new_tab_button.setToolTip("New tab" if compact else "")
         self.version_label.setVisible(not icon_only)
@@ -607,6 +736,10 @@ class MainWindow(QWidget):
         for tab in self._tabs:
             tab.item.setSizeHint(hint)
             tab.widget.set_compact(compact)
+        # After a layout move or a size-hint change, QListWidget keeps the old
+        # icon-mode geometry until it is asked to relayout. Without this, extra
+        # inline tabs stay at their old sidebar coordinates and appear missing.
+        self.tab_list.doItemsLayout()
 
     def apply_compact(self, save: bool = True) -> None:
         if save:
@@ -652,10 +785,15 @@ class MainWindow(QWidget):
     def resizeEvent(self, event) -> None:  # noqa: N802
         super().resizeEvent(event)
         self._position_handles()
-        if hasattr(self, "focus_back") and self.focus_back.isVisible():
+        if hasattr(self, "focus_layer") and self.focus_layer.isVisible():
             self._position_focus_back()
         if hasattr(self, "toast") and self.toast.isVisible():
             self.toast.place()
+
+    def moveEvent(self, event) -> None:  # noqa: N802
+        super().moveEvent(event)
+        if hasattr(self, "focus_layer") and self.focus_layer.isVisible():
+            self._position_focus_back()
 
     def _position_handles(self) -> None:
         width, height = self.width(), self.height()
@@ -1464,51 +1602,65 @@ class MainWindow(QWidget):
         item.isFinishedChanged.connect(finished)
 
     # ------------------------------------------------------------------
-    # Fullscreen, Studio focus, data folders, close
+    # Fullscreen, focus, data folders, close
     # ------------------------------------------------------------------
     def _chrome_hidden(self) -> bool:
         return self._focus_mode or self._browser_fullscreen or self._site_fullscreen
 
     def _update_chrome_visibility(self) -> None:
         hidden = self._chrome_hidden()
+        layout = self._layout_name()
         self.titlebar.setVisible(not hidden)
-        self.sidebar.setVisible(not hidden)
+        self.sidebar.setVisible((not hidden) and layout != "flow")
         self.toolbar.setVisible(not hidden)
-        self.tabs_strip.setVisible((not hidden) and self._is_studio())
+        self.bottom_dock.setVisible((not hidden) and layout == "flow")
 
         if hidden:
             self.find_bar.hide()
             self.load_bar.hide()
             self.toast.hide()
             show_back = self._focus_mode and not self._site_fullscreen
-            self.focus_back.setVisible(show_back)
             if show_back:
                 self._position_focus_back()
-                self.focus_back.raise_()
+                self.focus_layer.show()
+                self.focus_layer.raise_()
+            else:
+                self.focus_layer.hide()
         else:
             self.load_bar.setVisible(self._load_in_progress)
-            self.focus_back.hide()
+            self.focus_layer.hide()
         self._position_handles()
 
     def _position_focus_back(self) -> None:
-        self.focus_back.move(18, 18)
+        # The focus button lives in its own tool window so it can sit above the
+        # web view's native surface. Place that window at the window's top-left.
+        self.focus_layer.move(self.mapToGlobal(QPoint(18, 18)))
 
     def _focus_back_pressed(self) -> None:
         tab = self.current_tab()
+        # Clicking the overlay activates it on Windows; hand focus straight
+        # back to the browser so Esc and typing keep working.
+        self.raise_()
+        self.activateWindow()
         if tab is not None and tab.view.history().canGoBack():
             tab.view.back()
+            tab.view.setFocus()
         else:
             self.exit_focus_mode()
 
     def _update_focus_back_state(self) -> None:
         tab = self.current_tab()
-        if tab is not None and tab.view.history().canGoBack():
-            self.focus_back.setToolTip("Back  (Esc leaves Studio focus)")
+        can_go_back = bool(tab is not None and tab.view.history().canGoBack())
+        self.focus_back.setIcon(icon("back" if can_go_back else "restore", "#ffffff", 20))
+        if can_go_back:
+            self.focus_back.setToolTip("Back  (Esc leaves focus)")
         else:
-            self.focus_back.setToolTip("Leave Studio focus  (Esc)")
+            self.focus_back.setToolTip("Leave focus  (Esc)")
+        if self.focus_layer.isVisible():
+            self.focus_layer.raise_()
 
     def enter_focus_mode(self) -> None:
-        if self._site_fullscreen or self._focus_mode or not self._is_studio():
+        if self._site_fullscreen or self._focus_mode or not self._focus_available():
             return
         if self._browser_fullscreen:
             self._browser_fullscreen = False
@@ -1516,9 +1668,10 @@ class MainWindow(QWidget):
             self._pre_fullscreen_state = "max" if self.isMaximized() else "normal"
         self._focus_mode = True
         self.showFullScreen()
-        self._update_chrome_visibility()
         self._position_focus_back()
-        self.focus_back.raise_()
+        self._update_focus_back_state()
+        self._update_chrome_visibility()
+        self.focus_layer.raise_()
         tab = self.current_tab()
         if tab is not None:
             tab.view.setFocus()
@@ -1527,7 +1680,7 @@ class MainWindow(QWidget):
         if not self._focus_mode:
             return
         self._focus_mode = False
-        self.focus_back.hide()
+        self.focus_layer.hide()
         if not self._browser_fullscreen and not self._site_fullscreen:
             self._restore_window_after_fullscreen()
         self._update_chrome_visibility()
@@ -1565,7 +1718,7 @@ class MainWindow(QWidget):
                 self._remember_window_state()
                 self.showFullScreen()
             self._update_chrome_visibility()
-            self.focus_back.hide()
+            self.focus_layer.hide()
             if self.current_tab() is tab:
                 tab.view.setFocus()
         else:
@@ -1654,7 +1807,7 @@ class MainWindow(QWidget):
                 self._run_find(backward=backward)
                 return True
         elif tab_list is not None and watched is tab_list.viewport() and event.type() == QEvent.Type.Wheel:
-            if self._is_studio():
+            if self._inline_tabs():
                 delta = event.angleDelta().y() or event.angleDelta().x()
                 bar = tab_list.horizontalScrollBar()
                 bar.setValue(bar.value() - delta)
@@ -1668,6 +1821,7 @@ class MainWindow(QWidget):
 
     def closeEvent(self, event) -> None:  # noqa: N802
         self._closing = True
+        self.focus_layer.hide()
         self._save_window_state()
         urls = [
             tab.url

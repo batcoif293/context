@@ -7,7 +7,7 @@ import time
 from string import Template
 from urllib.parse import urlparse
 
-from .config import QUICK_LINKS
+from .config import QUICK_LINKS, VERSION
 
 
 def _time_ago(timestamp: float) -> str:
@@ -82,7 +82,7 @@ def build_start_page(
     accent_rgb: str,
     history: list[dict],
     show_clock: bool = True,
-    version: str = "0.2",
+    version: str = VERSION,
 ) -> str:
     now = time.localtime()
     hour = now.tm_hour

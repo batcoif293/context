@@ -102,6 +102,10 @@ _SVG = {
         '<path d="M9 4H4v5"/><path d="M15 4h5v5"/>'
         '<path d="M20 15v5h-5"/><path d="M9 20H4v-5"/>'
     ),
+    "collapse": (
+        '<path d="M9 4v5H4"/><path d="M15 4v5h5"/>'
+        '<path d="M20 15h-5v5"/><path d="M4 15h5v5"/>'
+    ),
     "layout": (
         '<rect x="3.5" y="4.5" width="7" height="15" rx="1.6"/>'
         '<rect x="13.5" y="4.5" width="7" height="6" rx="1.6"/>'
